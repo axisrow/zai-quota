@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zai-quota"
+version = "0.1.0"
+description = "Мониторинг квоты GLM Coding Plan (Z.AI) — Python-порт (stdlib only)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "axisrow" }]
+keywords = ["zai", "glm", "coding-plan", "quota", "monitoring", "opencode"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Monitoring",
+    "Topic :: Utilities",
+]
+# Зависимостей нет — только стандартная библиотека.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/axisrow/zai-quota"
+Repository = "https://github.com/axisrow/zai-quota"
+Issues = "https://github.com/axisrow/zai-quota/issues"
+# Источник endpoint'ов и вдохновения — community-плагин (MIT):
+"Original (opencode-glm-quota)" = "https://github.com/guyinwonder168/opencode-glm-quota"
+
+# CLI-команда после pip install: `zai-quota ...`
+[project.scripts]
+zai-quota = "zai_quota:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zai_quota = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 99
+target-version = "py312"
+
