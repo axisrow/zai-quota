@@ -132,13 +132,15 @@ class ResolveApiKeyTests(unittest.TestCase):
                 mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(SystemExit) as cm:
                 zai_limits.resolve_api_key(
-                    auth_path=Path("/fake/auth.json"), api_key=None)
+                    auth_path=Path("/fake/auth.json"), api_key=None,
+                    dotenv_path=Path("/nonexistent/.env"))
             # Сообщение должно быть читаемым, упоминать auth.json.
             self.assertIn("auth.json", str(cm.exception).lower())
 
     def test_explicit_key_wins(self) -> None:
         key = zai_limits.resolve_api_key(
-            auth_path=Path("/nonexistent"), api_key="sk-explicit")
+            auth_path=Path("/nonexistent"), api_key="sk-explicit",
+            dotenv_path=Path("/nonexistent/.env"))
         self.assertEqual(key, "sk-explicit")
 
     def test_platform_zhipu_picks_zhipu_key_not_zai(self) -> None:
@@ -155,7 +157,7 @@ class ResolveApiKeyTests(unittest.TestCase):
                 mock.patch.dict(os.environ, env, clear=True):
             key = zai_limits.resolve_api_key(
                 auth_path=Path("/fake/auth.json"), api_key=None,
-                platform="zhipu")
+                platform="zhipu", dotenv_path=Path("/nonexistent/.env"))
         self.assertEqual(key, "sk-ZHIPU-KEY",
                          "C2: --platform zhipu должен выбрать zhipu-ключ, "
                          f"не ZAI (получили {key!r})")
@@ -171,7 +173,7 @@ class ResolveApiKeyTests(unittest.TestCase):
                 mock.patch.dict(os.environ, env, clear=True):
             key = zai_limits.resolve_api_key(
                 auth_path=Path("/fake/auth.json"), api_key=None,
-                platform="zai")
+                platform="zai", dotenv_path=Path("/nonexistent/.env"))
         self.assertEqual(key, "sk-ZAI-KEY")
 
     def test_openai_oauth_token_never_used_as_zai_key(self) -> None:
@@ -190,7 +192,7 @@ class ResolveApiKeyTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 zai_limits.resolve_api_key(
                     auth_path=Path("/fake/auth.json"), api_key=None,
-                    platform="zai")
+                    platform="zai", dotenv_path=Path("/nonexistent/.env"))
             self.assertIn("zai", str(cm.exception).lower())
 
     def test_zai_api_key_env_not_used_for_zhipu(self) -> None:
@@ -208,10 +210,60 @@ class ResolveApiKeyTests(unittest.TestCase):
                 mock.patch.dict(os.environ, env, clear=True):
             key = zai_limits.resolve_api_key(
                 auth_path=Path("/fake/auth.json"), api_key=None,
-                platform="zhipu")
+                platform="zhipu", dotenv_path=Path("/nonexistent/.env"))
         self.assertEqual(key, "sk-ZHIPU-KEY",
                          "C4: --platform zhipu не должен брать ZAI_API_KEY "
                          f"(получили {key!r})")
+
+    def test_dotenv_key_wins_over_auth_json(self) -> None:
+        # ./.env должен побеждать auth.json — это ключ, который пользователь
+        # явно закрепил за zai-limits, независимо от opencode auth.json.
+        auth_json = json.dumps({"zai-coding-plan": {"key": "sk-AUTH-JSON-KEY"}})
+        dotenv_content = "ZAI_API_KEY=sk-DOTENV-KEY\n"
+        env = {k: v for k, v in os.environ.items() if k != "ZAI_API_KEY"}
+
+        def fake_read_text(self, *a, **kw):
+            if str(self) == "/fake/.env":
+                return dotenv_content
+            return auth_json
+
+        with mock.patch.object(Path, "exists", return_value=True), \
+                mock.patch.object(Path, "read_text", fake_read_text), \
+                mock.patch.dict(os.environ, env, clear=True):
+            key = zai_limits.resolve_api_key(
+                auth_path=Path("/fake/auth.json"), api_key=None,
+                platform="zai", dotenv_path=Path("/fake/.env"))
+        self.assertEqual(key, "sk-DOTENV-KEY",
+                         f"./.env должен побеждать auth.json (получили {key!r})")
+
+    def test_dotenv_key_wins_over_os_environ(self) -> None:
+        # Ровно баг пользователя: устаревший ZAI_API_KEY в системном окружении
+        # (нужен другому инструменту, например moonbridge) не должен перекрывать
+        # свежий ключ, явно положенный в ./.env для zai-limits.
+        dotenv_content = "ZAI_API_KEY=sk-DOTENV-FRESH-KEY\n"
+        env = {**{k: v for k, v in os.environ.items() if k != "ZAI_API_KEY"},
+               "ZAI_API_KEY": "sk-STALE-SHELL-KEY"}
+
+        with mock.patch.object(Path, "exists",
+                               new=lambda self: str(self) == "/fake/.env"), \
+                mock.patch.object(Path, "read_text", return_value=dotenv_content), \
+                mock.patch.dict(os.environ, env, clear=True):
+            key = zai_limits.resolve_api_key(
+                auth_path=Path("/nonexistent/auth.json"), api_key=None,
+                platform="zai", dotenv_path=Path("/fake/.env"))
+        self.assertEqual(key, "sk-DOTENV-FRESH-KEY",
+                         f"./.env должен побеждать os.environ (получили {key!r})")
+
+    def test_os_environ_still_works_as_fallback_without_dotenv(self) -> None:
+        # Без .env и без auth.json системный env остаётся last-resort fallback'ом.
+        env = {**{k: v for k, v in os.environ.items() if k != "ZAI_API_KEY"},
+               "ZAI_API_KEY": "sk-FALLBACK-ENV-KEY"}
+        with mock.patch.object(Path, "exists", return_value=False), \
+                mock.patch.dict(os.environ, env, clear=True):
+            key = zai_limits.resolve_api_key(
+                auth_path=Path("/nonexistent/auth.json"), api_key=None,
+                platform="zai", dotenv_path=Path("/nonexistent/.env"))
+        self.assertEqual(key, "sk-FALLBACK-ENV-KEY")
 
 
 class JsonAndModelsFlagTests(unittest.TestCase):

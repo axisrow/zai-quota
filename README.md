@@ -53,8 +53,15 @@ zai-limits --tz 8               # часовой пояс для времени 
 Источники (по приоритету):
 
 1. `--key sk-...` — явный аргумент
-2. env, **по платформе**: `ZAI_API_KEY` (для `--platform zai`), `ZHIPU_API_KEY` (для `--platform zhipu`)
+2. `./.env` (или путь из `--dotenv-path`) — `ZAI_API_KEY=...` / `ZHIPU_API_KEY=...`,
+   формат `KEY=value` построчно
 3. `~/.local/share/opencode/auth.json` → `zai-coding-plan.key` / `zhipu-coding-plan.key`
+4. системный env, **по платформе**: `ZAI_API_KEY` (для `--platform zai`), `ZHIPU_API_KEY` (для `--platform zhipu`)
+
+`./.env` стоит выше `auth.json` и системного env — удобно, когда системная
+переменная `ZAI_API_KEY` уже занята другим инструментом (например, отдельным
+прокси/интеграцией) и обновляется независимо: положите актуальный ключ
+zai-limits в `./.env`, не трогая системный env.
 
 Ключ выбирается **строго по платформе** — credential одной платформы никогда не
 уходит на origin другой (см. `resolve_api_key`). Generic OAuth-провайдеры

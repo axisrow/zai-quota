@@ -7,8 +7,9 @@ Endpoint'ы найдены реверс-инжинирингом из community-
 благодарность автору за разведку контракта. Этот пакет — независимый
 Python-порт под тем же лицензионным духом (MIT).
 
-Ключ API берётся из opencode auth.json, --api-key или env (ZAI_API_KEY для
-платформы zai, ZHIPU_API_KEY для zhipu).
+Ключ API — по приоритету: --key, ./.env (ZAI_API_KEY/ZHIPU_API_KEY),
+opencode auth.json, системный env (ZAI_API_KEY для платформы zai,
+ZHIPU_API_KEY для zhipu).
 
 Запуск (после pip install):
     zai-limits                     # квота (лимиты + сброс)
@@ -48,6 +49,7 @@ PLATFORMS = {
 
 DEFAULT_PLATFORM = "zai"
 DEFAULT_AUTH_PATH = Path.home() / ".local" / "share" / "opencode" / "auth.json"
+DEFAULT_DOTENV_PATH = Path(".env")
 # Пиковое окно Z.AI: 14:00-18:00 по времени штаб-квартиры (UTC+8).
 # В МСК (UTC+3) это 09:00-13:00.
 PEAK_UTC_OFFSET = 8
@@ -103,14 +105,41 @@ class _NoAuthRedirectHandler(HTTPRedirectHandler):
 _SAFE_OPENER = urllib.request.build_opener(_NoAuthRedirectHandler)
 
 
+def _read_dotenv_key(dotenv_path: Path, var_name: str) -> str | None:
+    """Читает VAR=value из .env-файла (простой формат: KEY=value построчно).
+
+    Не трогает os.environ — это отдельный источник, читаемый только из файла.
+    Нужен, чтобы отвязать ключ zai-limits от системной env-переменной с тем же
+    именем, которая может использоваться другими инструментами (например,
+    moonbridge/Codex) и обновляться независимо.
+    """
+    if not dotenv_path.exists():
+        return None
+    for line in dotenv_path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        if key.strip() == var_name:
+            value = value.strip().strip('"').strip("'")
+            return value or None
+    return None
+
+
 def resolve_api_key(*, auth_path: Path, api_key: str | None,
-                    platform: str = DEFAULT_PLATFORM) -> str:
-    """Ключ API: --api-key → platform-specific env → opencode auth.json.
+                    platform: str = DEFAULT_PLATFORM,
+                    dotenv_path: Path = DEFAULT_DOTENV_PATH) -> str:
+    """Ключ API: --api-key → ./.env → opencode auth.json → системный env.
 
     auth.json устроен как {<provider>: {type, key/access}}. Provider и env-резерв
     выбираются СТРОГО по platform (cycle-2/3 codex): иначе credential одной
     платформы уходит на origin другой. Generic OAuth-провайдеры (openai/glm,
     поле access) НЕ кандидаты — их token нельзя отправлять в Authorization.
+
+    ./.env стоит ВЫШЕ auth.json и системного os.environ: так ключ zai-limits
+    можно закрепить независимо от системной ZAI_API_KEY (та может принадлежать
+    другому инструменту и обновляться по другому расписанию) и от auth.json
+    (актуализируется внешним логином opencode).
     """
     if api_key:
         return api_key
@@ -118,34 +147,37 @@ def resolve_api_key(*, auth_path: Path, api_key: str | None,
     if spec is None:
         raise SystemExit(f"Неизвестная платформа '{platform}'.")
     env_var = spec["env"]
+
+    dotenv_key = _read_dotenv_key(dotenv_path, env_var)
+    if dotenv_key:
+        return dotenv_key
+
+    if auth_path.exists():
+        try:
+            auth = json.loads(auth_path.read_text())
+        except json.JSONDecodeError as exc:
+            raise SystemExit(
+                f"{auth_path} повреждён (не JSON): {exc.msg}. "
+                f"Используйте --key, {dotenv_path} или {env_var}.") from exc
+        providers = spec["providers"]
+        for provider in providers:
+            entry = auth.get(provider)
+            # Только поле 'key' (API-credential Coding Plan). Поле 'access' —
+            # это OAuth-токен generic-провайдера, его нельзя отправлять как
+            # Coding Plan ключ (cycle-3 codex C3).
+            if isinstance(entry, dict):
+                value = entry.get("key")
+                if isinstance(value, str) and value:
+                    return value
+
     env_key = os.environ.get(env_var)
     if env_key:
         return env_key
-    if not auth_path.exists():
-        raise SystemExit(
-            f"Не найден ключ API. Задайте env {env_var} или положите ключ в {auth_path} (opencode auth),\n"
-            f"или передайте через --api-key."
-        )
-    try:
-        auth = json.loads(auth_path.read_text())
-    except json.JSONDecodeError as exc:
-        raise SystemExit(
-            f"{auth_path} повреждён (не JSON): {exc.msg}. "
-            f"Используйте --api-key или {env_var}.") from exc
-    providers = spec["providers"]
-    for provider in providers:
-        entry = auth.get(provider)
-        # Только поле 'key' (API-credential Coding Plan). Поле 'access' — это
-        # OAuth-токен generic-провайдера, его нельзя отправлять как Coding Plan
-        # ключ (cycle-3 codex C3).
-        if isinstance(entry, dict):
-            value = entry.get("key")
-            if isinstance(value, str) and value:
-                return value
+
     raise SystemExit(
-        f"В {auth_path} нет ключа Coding Plan для платформы '{platform}' "
-        f"(искали: {', '.join(providers)}). "
-        f"Используйте --api-key или {env_var}."
+        f"Не найден ключ API. Задайте --key, {env_var} в {dotenv_path}, "
+        f"положите ключ в {auth_path} (opencode auth) или задайте системный "
+        f"env {env_var}."
     )
 
 
@@ -364,9 +396,11 @@ def print_models(data: dict | None) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="Мониторинг квоты GLM Coding Plan (Z.AI). Standalone, только stdlib.")
-    ap.add_argument("--key", help="API-ключ Coding Plan (иначе env ZAI_API_KEY / auth.json)")
+    ap.add_argument("--key", help="API-ключ Coding Plan (иначе ./.env / auth.json / env)")
     ap.add_argument("--auth-path", type=Path, default=DEFAULT_AUTH_PATH,
                     help=f"путь к opencode auth.json (default: {DEFAULT_AUTH_PATH})")
+    ap.add_argument("--dotenv-path", type=Path, default=DEFAULT_DOTENV_PATH,
+                    help=f"путь к .env с ZAI_API_KEY/ZHIPU_API_KEY (default: {DEFAULT_DOTENV_PATH})")
     ap.add_argument("--platform", choices=PLATFORMS, default=DEFAULT_PLATFORM,
                     help="платформа: zai (api.z.ai) или zhipu (open.bigmodel.cn)")
     ap.add_argument("--tz", type=float, default=None,
@@ -380,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     api_key = resolve_api_key(auth_path=args.auth_path, api_key=args.key,
-                              platform=args.platform)
+                              platform=args.platform, dotenv_path=args.dotenv_path)
     endpoints = PLATFORMS[args.platform]
 
     quota = fetch_json(endpoints["quota"], api_key)

@@ -62,8 +62,19 @@ python -m ruff format src/ tests/      # форматирование (опци�
 
 **Авторизация**: `resolve_api_key()` — platform-aware разрешение ключа:
 1. Явный `--key sk-...`
-2. Platform-specific env: `ZAI_API_KEY` (для zai) или `ZHIPU_API_KEY` (для zhipu)  
+2. `./.env` (или `--dotenv-path`) — `ZAI_API_KEY`/`ZHIPU_API_KEY`, читается функцией
+   `_read_dotenv_key()` напрямую из файла (не через `os.environ`)
 3. `~/.local/share/opencode/auth.json` → platform-specific provider entries
+4. Системный env: `ZAI_API_KEY` (для zai) или `ZHIPU_API_KEY` (для zhipu) — last-resort fallback
+
+`./.env` стоит выше `auth.json` и системного env специально: системная
+`ZAI_API_KEY` может принадлежать другому инструменту (моонбридж/Codex-интеграция
+и т.п.) и обновляться независимо от ключа zai-limits — `.env` даёт способ
+закрепить актуальный ключ zai-limits, не трогая системную переменную.
+
+**На будущее (не реализовано)**: поддержка нескольких ключей/аккаунтов Z.AI
+(несколько именованных ключей + флаг выбора конкретного) — отложено по
+явной просьбе пользователя, реализовать в следующем обновлении.
 
 **Platform-aware credential isolation** (cycle-2/3 codex):
 - Ключи выбираются СТРОГО по платформе через `PLATFORM_PROVIDERS`
