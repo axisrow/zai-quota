@@ -123,8 +123,8 @@ def resolve_api_key(*, auth_path: Path, api_key: str | None,
         return env_key
     if not auth_path.exists():
         raise SystemExit(
-            f"Не найден ключ API. Положите его в {auth_path} (opencode auth),\n"
-            f"передайте через --api-key или задайте env {env_var}."
+            f"Не найден ключ API. Задайте env {env_var} или положите ключ в {auth_path} (opencode auth),\n"
+            f"или передайте через --api-key."
         )
     try:
         auth = json.loads(auth_path.read_text())
@@ -266,12 +266,36 @@ def progress_bar(pct: int, width: int = 20) -> str:
     return f"[{bar}] {pct}%"
 
 
+def _check_api_error(data: dict | None, context: str = "API") -> tuple[bool, dict]:
+    """Проверка на ошибки API с унифицированным выводом.
+
+    Возвращает (has_error, payload). Если есть ошибка - (True, {}),
+    если всё хорошо - (False, payload_dict).
+    """
+    if data is None:
+        print(f"{context} Error: ответ пуст — возможно неправильный API ключ")
+        return True, {}
+
+    payload = data.get("data", data)
+    if not isinstance(payload, dict):
+        print(f"{context} Error: неверный формат ответа")
+        return True, {}
+
+    if not payload.get("success", True):
+        msg = payload.get("msg", "Unknown error")
+        code = payload.get("code", "N/A")
+        print(f"{context} Error (code {code}): {msg}")
+        return True, {}
+
+    return False, payload
+
+
 def print_quota(data: dict | None, *, tz: dt.tzinfo) -> None:
     """Человекочитаемый вывод лимитов."""
-    if data is None:
-        print("(endpoint квоты вернул пустой ответ — формат изменился? см. --json)")
+    has_error, payload = _check_api_error(data, "Quota API")
+    if has_error:
         return
-    payload = data.get("data", data)
+
     level = payload.get("level")
     if level:
         print(f"Тариф: {level.upper()}")
@@ -282,7 +306,7 @@ def print_quota(data: dict | None, *, tz: dt.tzinfo) -> None:
 
     limits = payload.get("limits") or []
     if not limits:
-        print("(лимиты не вернулись)")
+        print("Лимиты не вернулись — возможно пустое окно или изменился формат ответа")
         return
 
     for lim in limits:
@@ -321,11 +345,10 @@ def print_quota(data: dict | None, *, tz: dt.tzinfo) -> None:
 
 def print_models(data: dict | None) -> None:
     """Расход токенов по моделям (опционально, --models)."""
-    if data is None:
-        print("(endpoint model-usage вернул пустой ответ — возможно нужны "
-              "query-параметры или данных в окне нет; см. issue #163)")
+    has_error, payload = _check_api_error(data, "Models API")
+    if has_error:
         return
-    payload = data.get("data", data)
+
     items = payload.get("list") or payload.get("models") or payload.get("items") or []
     if not items:
         print("(расход по моделям пуст или формат ответа изменился)")
