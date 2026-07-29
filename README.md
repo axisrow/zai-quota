@@ -1,4 +1,4 @@
-# zai-quota
+# zai-limits
 
 **Мониторинг квоты GLM Coding Plan (Z.AI)** — Python-CLI, только стандартная библиотека. Показывает тариф, прогресс-бары по пулам (модельные токены + MCP-инструменты), время сброса и обратный отсчёт, предупреждение о пиковом окне.
 
@@ -15,7 +15,7 @@ community-плагина **[`opencode-glm-quota`](https://github.com/guyinwonder
 ## Установка
 
 ```bash
-pip install zai-quota          # из PyPI (после публикации)
+pip install zai-limits          # из PyPI (после публикации)
 pip install git+https://github.com/axisrow/zai-quota.git   # из git
 pip install .                  # из локального клона
 ```
@@ -25,12 +25,12 @@ pip install .                  # из локального клона
 ## Использование
 
 ```bash
-zai-quota                      # квота (лимиты + сброс)
-zai-quota --json               # сырой JSON ответа
-zai-quota --models             # + расход токенов по моделям
-zai-quota --key sk-...         # свой ключ вместо auth.json
-zai-quota --platform zhipu     # платформа Zhipu (open.bigmodel.cn)
-zai-quota --tz 8               # часовой пояс для времени сброса (по умолчанию 3 = МСК)
+zai-limits                      # квота (лимиты + сброс)
+zai-limits --json               # сырой JSON ответа
+zai-limits --models             # + расход токенов по моделям
+zai-limits --key sk-...         # свой ключ вместо auth.json
+zai-limits --platform zhipu     # платформа Zhipu (open.bigmodel.cn)
+zai-limits --tz 8               # часовой пояс для времени сброса (по умолчанию 3 = МСК)
 ```
 
 ```

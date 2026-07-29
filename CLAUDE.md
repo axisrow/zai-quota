@@ -4,21 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Проект
 
-**zai-quota** — standalone Python-CLI утилита для мониторинга квоты GLM Coding Plan (Z.AI). Только стандартная библиотека Python ≥3.12, без внешних зависимостей.
+**zai-limits** — standalone Python-CLI утилита для мониторинга квоты GLM Coding Plan (Z.AI). Только стандартная библиотека Python ≥3.12, без внешних зависимостей.
 
 ## Ключевые команды
 
 ### Разработка
 ```bash
 # Запуск утилиты (после pip install .)
-zai-quota                              # базовая квота
-zai-quota --json                       # сырой JSON ответа
-zai-quota --models                     # + расход по моделям  
-zai-quota --platform zhipu             # платформа Zhipu (open.bigmodel.cn)
-zai-quota --tz 8                       # часовой пояс для времени сброса
+zai-limits                              # базовая квота
+zai-limits --json                       # сырой JSON ответа
+zai-limits --models                     # + расход по моделям  
+zai-limits --platform zhipu             # платформа Zhipu (open.bigmodel.cn)
+zai-limits --tz 8                       # часовой пояс для времени сброса
 
 # Прямой запуск модуля (без установки)
-python -m zai_quota                    # аналогично zai-quota
+python -m zai_quota                    # аналогично zai-limits
 
 # Тесты
 python -m pytest tests/                # все тесты

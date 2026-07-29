@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "zai-quota"
+name = "zai-limits"
 version = "0.1.1"
 description = "Мониторинг квоты GLM Coding Plan (Z.AI) — Python-порт (stdlib only)"
 readme = "README.md"
@@ -32,9 +32,9 @@ Issues = "https://github.com/axisrow/zai-quota/issues"
 # Источник endpoint'ов и вдохновения — community-плагин (MIT):
 "Original (opencode-glm-quota)" = "https://github.com/guyinwonder168/opencode-glm-quota"
 
-# CLI-команда после pip install: `zai-quota ...`
+# CLI-команда после pip install: `zai-limits ...`
 [project.scripts]
-zai-quota = "zai_quota:main"
+zai-limits = "zai_quota:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
