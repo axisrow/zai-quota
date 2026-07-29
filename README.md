@@ -30,7 +30,7 @@ zai-limits --json               # сырой JSON ответа
 zai-limits --models             # + расход токенов по моделям
 zai-limits --key sk-...         # свой ключ вместо auth.json
 zai-limits --platform zhipu     # платформа Zhipu (open.bigmodel.cn)
-zai-limits --tz 8               # часовой пояс для времени сброса (по умолчанию 3 = МСК)
+zai-limits --tz 8               # часовой пояс для времени сброса (по умолчанию — системный пояс пользователя)
 ```
 
 ```
