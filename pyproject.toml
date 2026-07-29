@@ -26,21 +26,21 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/axisrow/zai-quota"
-Repository = "https://github.com/axisrow/zai-quota"
-Issues = "https://github.com/axisrow/zai-quota/issues"
+Homepage = "https://github.com/axisrow/zai-limits"
+Repository = "https://github.com/axisrow/zai-limits"
+Issues = "https://github.com/axisrow/zai-limits/issues"
 # Источник endpoint'ов и вдохновения — community-плагин (MIT):
 "Original (opencode-glm-quota)" = "https://github.com/guyinwonder168/opencode-glm-quota"
 
 # CLI-команда после pip install: `zai-limits ...`
 [project.scripts]
-zai-limits = "zai_quota:main"
+zai-limits = "zai_limits:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-zai_quota = ["py.typed"]
+zai_limits = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

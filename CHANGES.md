@@ -65,8 +65,8 @@ API Error (code 1000): Authentication Failed
    ```bash
    # Вариант 1: переменная окружения (рекомендуется)
    export ZAI_API_KEY="sk-..."
-   zai-quota
+   zai-limits
 
    # Вариант 2: явный ключ
-   zai-quota --key "sk-..."
+   zai-limits --key "sk-..."
    ```

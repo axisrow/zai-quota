@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""zai_quota — мониторинг квоты GLM Coding Plan (Z.AI). Только stdlib.
+"""zai_limits — мониторинг квоты GLM Coding Plan (Z.AI). Только stdlib.
 
 Пакет дёргает недокументированные, но рабочие endpoint'ы мониторинга Z.AI.
 Endpoint'ы найдены реверс-инжинирингом из community-плагина opencode-glm-quota
@@ -11,11 +11,11 @@ Python-порт под тем же лицензионным духом (MIT).
 платформы zai, ZHIPU_API_KEY для zhipu).
 
 Запуск (после pip install):
-    zai-quota                     # квота (лимиты + сброс)
-    zai-quota --json              # сырой JSON ответа
-    zai-quota --models            # + расход по моделям
-    zai-quota --key sk-...        # свой ключ вместо auth.json
-    ZAI_API_KEY=sk-... zai-quota
+    zai-limits                     # квота (лимиты + сброс)
+    zai-limits --json              # сырой JSON ответа
+    zai-limits --models            # + расход по моделям
+    zai-limits --key sk-...        # свой ключ вместо auth.json
+    ZAI_API_KEY=sk-... zai-limits
 """
 
 from __future__ import annotations

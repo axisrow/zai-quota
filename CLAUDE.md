@@ -18,11 +18,11 @@ zai-limits --platform zhipu             # платформа Zhipu (open.bigmode
 zai-limits --tz 8                       # часовой пояс для времени сброса
 
 # Прямой запуск модуля (без установки)
-python -m zai_quota                    # аналогично zai-limits
+python -m zai_limits                    # аналогично zai-limits
 
 # Тесты
 python -m pytest tests/                # все тесты
-python -m pytest tests/test_zai_quota.py::RedirectSafetyTests  # конкретный класс
+python -m pytest tests/test_zai_limits.py::RedirectSafetyTests  # конкретный класс
 python -m pytest -v                    # verbose вывод
 ```
 
@@ -47,9 +47,9 @@ python -m ruff format src/ tests/      # форматирование (опци�
 ## Архитектура
 
 ### Структура
-- `src/zai_quota/__init__.py` — основная логика (750+ строк), содержит весь функционал
-- `src/zai_quota/__main__.py` — точка входа для `python -m zai_quota`
-- `tests/test_zai_quota.py` — юнит-тесты (без сети, только моки)
+- `src/zai_limits/__init__.py` — основная логика (750+ строк), содержит весь функционал
+- `src/zai_limits/__main__.py` — точка входа для `python -m zai_limits`
+- `tests/test_zai_limits.py` — юнит-тесты (без сети, только моки)
 - `scripts/release_pypi.sh` — автоматизация публикации на PyPI
 
 ### Основные компоненты

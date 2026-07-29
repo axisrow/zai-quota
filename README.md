@@ -16,7 +16,7 @@ community-плагина **[`opencode-glm-quota`](https://github.com/guyinwonder
 
 ```bash
 pip install zai-limits          # из PyPI (после публикации)
-pip install git+https://github.com/axisrow/zai-quota.git   # из git
+pip install git+https://github.com/axisrow/zai-limits.git   # из git
 pip install .                  # из локального клона
 ```
 

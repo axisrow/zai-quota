@@ -31,7 +31,7 @@ PYPI_TOKEN=pypi-...        # токен для pypi.org
 ## Проверка после публикации
 
 ```bash
-pip install --index-url https://test.pypi.org/simple/ --no-deps zai-quota==<версия>  # testpypi
-pip install zai-quota==<версия>                                                       # pypi
-zai-quota --help
+pip install --index-url https://test.pypi.org/simple/ --no-deps zai-limits==<версия>  # testpypi
+pip install zai-limits==<версия>                                                       # pypi
+zai-limits --help
 ```

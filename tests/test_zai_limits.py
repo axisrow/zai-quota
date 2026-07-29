@@ -1,4 +1,4 @@
-"""Тесты scripts/zai_quota.py (issue #163/PR #164).
+"""Тесты scripts/zai_limits.py (issue #163/PR #164).
 
 Standalone-утилита мониторинга квоты Z.AI — только stdlib. Здесь покрываем
 поведение, а не live-вызовы (сеть/ключи замоканы): редирект-безопасность (C1,
@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-import zai_quota  # noqa: E402
+import zai_limits  # noqa: E402
 
 
 def _free_port() -> int:
@@ -108,7 +108,7 @@ class RedirectSafetyTests(unittest.TestCase):
         try:
             url = f"http://127.0.0.1:{origin.port}/"
             try:
-                zai_quota.fetch_json(url, "sk-SECRET-KEY-123", timeout=5)
+                zai_limits.fetch_json(url, "sk-SECRET-KEY-123", timeout=5)
             except (urllib.error.URLError, SystemExit, ConnectionError):
                 pass  # редирект заблокирован — тоже валидный исход
         finally:
@@ -131,13 +131,13 @@ class ResolveApiKeyTests(unittest.TestCase):
                 mock.patch.object(Path, "read_text", return_value="{not json"), \
                 mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(SystemExit) as cm:
-                zai_quota.resolve_api_key(
+                zai_limits.resolve_api_key(
                     auth_path=Path("/fake/auth.json"), api_key=None)
             # Сообщение должно быть читаемым, упоминать auth.json.
             self.assertIn("auth.json", str(cm.exception).lower())
 
     def test_explicit_key_wins(self) -> None:
-        key = zai_quota.resolve_api_key(
+        key = zai_limits.resolve_api_key(
             auth_path=Path("/nonexistent"), api_key="sk-explicit")
         self.assertEqual(key, "sk-explicit")
 
@@ -153,7 +153,7 @@ class ResolveApiKeyTests(unittest.TestCase):
         with mock.patch.object(Path, "exists", return_value=True), \
                 mock.patch.object(Path, "read_text", return_value=auth_json), \
                 mock.patch.dict(os.environ, env, clear=True):
-            key = zai_quota.resolve_api_key(
+            key = zai_limits.resolve_api_key(
                 auth_path=Path("/fake/auth.json"), api_key=None,
                 platform="zhipu")
         self.assertEqual(key, "sk-ZHIPU-KEY",
@@ -169,7 +169,7 @@ class ResolveApiKeyTests(unittest.TestCase):
         with mock.patch.object(Path, "exists", return_value=True), \
                 mock.patch.object(Path, "read_text", return_value=auth_json), \
                 mock.patch.dict(os.environ, env, clear=True):
-            key = zai_quota.resolve_api_key(
+            key = zai_limits.resolve_api_key(
                 auth_path=Path("/fake/auth.json"), api_key=None,
                 platform="zai")
         self.assertEqual(key, "sk-ZAI-KEY")
@@ -188,7 +188,7 @@ class ResolveApiKeyTests(unittest.TestCase):
                 mock.patch.object(Path, "read_text", return_value=auth_json), \
                 mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(SystemExit) as cm:
-                zai_quota.resolve_api_key(
+                zai_limits.resolve_api_key(
                     auth_path=Path("/fake/auth.json"), api_key=None,
                     platform="zai")
             self.assertIn("zai", str(cm.exception).lower())
@@ -206,7 +206,7 @@ class ResolveApiKeyTests(unittest.TestCase):
         with mock.patch.object(Path, "exists", return_value=True), \
                 mock.patch.object(Path, "read_text", return_value=auth_json), \
                 mock.patch.dict(os.environ, env, clear=True):
-            key = zai_quota.resolve_api_key(
+            key = zai_limits.resolve_api_key(
                 auth_path=Path("/fake/auth.json"), api_key=None,
                 platform="zhipu")
         self.assertEqual(key, "sk-ZHIPU-KEY",
@@ -233,12 +233,12 @@ class JsonAndModelsFlagTests(unittest.TestCase):
             return models_payload
 
         buf = io.StringIO()
-        argv = ["zai_quota", "--json", "--models"]
+        argv = ["zai_limits", "--json", "--models"]
         with mock.patch.object(sys, "argv", argv), \
-                mock.patch.object(zai_quota, "fetch_json", side_effect=fake_fetch), \
-                mock.patch.object(zai_quota, "resolve_api_key", return_value="sk-x"), \
+                mock.patch.object(zai_limits, "fetch_json", side_effect=fake_fetch), \
+                mock.patch.object(zai_limits, "resolve_api_key", return_value="sk-x"), \
                 contextlib.redirect_stdout(buf):
-            rc = zai_quota.main()
+            rc = zai_limits.main()
 
         self.assertEqual(rc, 0)
         out = buf.getvalue()
